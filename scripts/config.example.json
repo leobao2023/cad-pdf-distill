@@ -1,0 +1,48 @@
+{
+  "workspace_root": "F:\\AI Projects\\资料蒸馏",
+  "input_dir": "F:\\AI Projects\\资料蒸馏\\01_待蒸馏文件",
+  "parsed_dir": "F:\\AI Projects\\资料蒸馏\\02_解析中间产物",
+  "archived_pdf_dir": "F:\\AI Projects\\资料蒸馏\\03_已归档PDF",
+  "obsidian_vault": "F:\\刘宝的知识库",
+  "domains": {
+    "planning": {
+      "label": "规划与建筑方案",
+      "source_prefix": "规划方案_",
+      "articles_subdir": "raw/articles/规划与建筑方案",
+      "assets_subdir": "raw/assets/规划与建筑方案",
+      "playbook_dir": "wiki/design/规划与建筑方案规范库",
+      "case_index_file": "04_标杆规划方案索引.md"
+    },
+    "interior": {
+      "label": "室内设计方案",
+      "source_prefix": "室内方案_",
+      "articles_subdir": "raw/articles/室内设计方案",
+      "assets_subdir": "raw/assets/室内设计方案",
+      "playbook_dir": "wiki/design/室内设计实战规范库",
+      "case_index_file": "04_标杆方案索引.md"
+    }
+  },
+  "obsidian_sources_subdir": "wiki/sources",
+  "ollama": {
+    "base_url": "http://127.0.0.1:11434",
+    "vision_model": "qwen3-vl:8b-instruct",
+    "fallback_vision_models": ["qwen3-vl:8b", "qwen2.5vl:7b", "qwen3-vl:4b"],
+    "request_timeout_sec": 240,
+    "num_ctx": 8192,
+    "temperature": 0.2
+  },
+  "cad": {
+    "oda_exe": "auto",
+    "oda_output_version": "ACAD2018",
+    "unit": "auto",
+    "min_polyline_area_m2": 1.0,
+    "preview_dpi": 180
+  },
+  "pdf_render": {
+    "render_dpi": 160,
+    "vlm_max_edge": 1600,
+    "obsidian_img_max_edge": 1800,
+    "obsidian_jpg_quality": 85,
+    "extract_embedded_min_px": 500
+  }
+}
