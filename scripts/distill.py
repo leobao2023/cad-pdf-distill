@@ -118,7 +118,7 @@ def run(args, cfg: dict, files: list[Path], inbox: Path) -> int:
     checker = vault / 'tools' / 'wiki_check.py'
     check = not (args.parse_only or args.no_sync or args.no_check) and checker.is_file()
     previous = set()
-    if args.interactive and check:
+    if check:
         print('[巡检] 记录知识库已有的待复核项…', flush=True)
         previous = check_vault(checker, vault, before=True)
     model = None if args.parse_only else resolve_ollama_model(cfg)
@@ -155,6 +155,7 @@ def main(extensions: set[str] = SUPPORTED) -> int:
     parser.add_argument('--config', type=Path, default=SCRIPT_DIR / 'config.json')
     parser.add_argument('--parse-only', action='store_true', help='仅提取原始资料和预览')
     parser.add_argument('--no-sync', action='store_true', help='只将蒸馏结果保存到中间产物目录')
+    parser.add_argument('--keep-parsed', action='store_true', help='入库成功后保留 02_解析中间产物 中的临时文件')
     parser.add_argument('--no-check', action='store_true', help='跳过知识库巡检')
     parser.add_argument('--unit', choices=['auto', 'mm', 'm'], help='CAD 模型空间单位')
     parser.add_argument('--no-preview', action='store_true', help='CAD 仅用原生数据提炼，跳过预览渲染')
@@ -191,6 +192,12 @@ def main(extensions: set[str] = SUPPORTED) -> int:
                 cfg['parsed_dir'] = str(batch_dir)
                 print(f"\n[批次] {batch}\n[保存位置] {cfg['parsed_dir']}", flush=True)
             status = run(args, cfg, files, inbox)
+            if status == 0 and not args.no_sync and not args.parse_only and not args.keep_parsed:
+                parsed_target = Path(cfg['parsed_dir'])
+                if args.interactive and parsed_target.exists():
+                    import shutil
+                    shutil.rmtree(parsed_target, ignore_errors=True)
+                    print(f'[清理] 已自动删除本次解析产物：{parsed_target}', flush=True)
             if args.interactive:
                 if status:
                     print('[本批未全部通过] 已取消自动关机，请查看失败记录。')
