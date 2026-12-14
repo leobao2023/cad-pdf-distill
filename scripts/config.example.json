@@ -1,9 +1,9 @@
 {
-  "workspace_root": "F:\\AI Projects\\资料蒸馏",
-  "input_dir": "F:\\AI Projects\\资料蒸馏\\01_待蒸馏文件",
-  "parsed_dir": "F:\\AI Projects\\资料蒸馏\\02_解析中间产物",
-  "archived_pdf_dir": "F:\\AI Projects\\资料蒸馏\\03_已归档PDF",
-  "obsidian_vault": "F:\\刘宝的知识库",
+  "workspace_root": ".",
+  "input_dir": ".\\01_待蒸馏文件",
+  "parsed_dir": ".\\02_解析中间产物",
+  "archived_pdf_dir": ".\\03_已归档PDF",
+  "obsidian_vault": "D:\\你的Obsidian知识库",
   "domains": {
     "planning": {
       "label": "规划与建筑方案",
@@ -46,3 +46,4 @@
     "extract_embedded_min_px": 500
   }
 }
+
