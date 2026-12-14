@@ -1,57 +1,99 @@
-# PDF 和 CAD 本地显卡蒸馏
+# cad-pdf-distill：本地 PDF / CAD 蒸馏工具
 
-1. 把 PDF、DWG、DXF 或整套项目目录放进 `01_待蒸馏文件`，双击 `一键蒸馏.bat`。
-2. 核对文件数量，输入批次名（例如 `图集`），按回车开始。保留蒸馏窗口，电脑保持唤醒。
-3. 全部文件成功入库且巡检没有新增问题后，窗口显示 **10 秒关机倒计时**。倒计时期间在任意窗口按键、移动或点击鼠标，均可取消本次关机。无人操作时，程序请求 Windows 正常关机。
+把 **PDF、DWG、DXF** 批量解析并提炼成结构化笔记，同步到 Obsidian 知识库。全程在本机运行，不上传任何资料：
 
-没有可处理文件、运行失败或巡检发现新增问题时，窗口会保留提示。只想临时处理文件并保持开机时，可把文件或文件夹拖到 `一键蒸馏.bat`，也可用下方的命令行方式。
+- **PDF**：PyMuPDF 拆页 → 本机 Ollama 视觉模型识别图文与表格
+- **CAD**：ODA File Converter 把 DWG 转 DXF → ezdxf 提取图层、文字、标注、图块、闭合轮廓坐标与面积，并渲染预览图
 
-脚本递归扫描子目录，保留原文件和目录结构。DWG 由本机 ODA File Converter 转为 DXF，ezdxf 读取图元，PDF 由 PyMuPDF 拆页。Ollama 在本机显卡上运行 `qwen3-vl:8b-instruct`，从预览和原生文字提炼设计要点。
+---
+
+## 一、下载（先装好这些）
+
+| 工具 | 用途 | 下载链接 |
+| :--- | :--- | :--- |
+| **本工具** | 蒸馏脚本与启动器 | [Releases 下载最新版 zip](https://github.com/leobao2023/cad-pdf-distill/releases/latest) |
+| **Ollama**（必装） | 本机运行视觉模型，识别 PDF 页面与 CAD 预览 | [ollama.com/download](https://ollama.com/download) |
+| **ODA File Converter**（处理 DWG 必装，只处理 PDF/DXF 可不装） | 把 DWG 转成 DXF，免费 | [opendesign.com 下载页](https://www.opendesign.com/guestfiles/oda_file_converter)，选 Windows x64 的 `.msi` |
+| **Python 3.10+** | 运行脚本 | [python.org/downloads](https://www.python.org/downloads/)，安装时勾选 **Add Python to PATH** |
+
+> 建议使用 NVIDIA 显卡，显存 12 GB 以上。Windows 系统。
+
+---
+
+## 二、安装步骤
+
+1. **解压** Releases 里下载的 `cad-pdf-distill-v1.0.0.zip`。
+2. **安装依赖**，在解压目录的 PowerShell 里运行：
+   ```powershell
+   pip install ezdxf matplotlib PyMuPDF Pillow requests filelock
+   ```
+3. **安装 Ollama 和 ODA File Converter**（链接见上表），按默认选项装完。
+4. **拉取视觉模型**（需要联网，约 6 GB，只做一次）：
+   ```powershell
+   ollama pull qwen3-vl:8b-instruct
+   ```
+   也可以双击 `00_安装Ollama并拉取模型.bat` 自动检查并拉取。
+5. **修改配置**：打开 `scripts\config.json`，把 `obsidian_vault` 改成你自己的 Obsidian 知识库文件夹路径。
+
+> 拉取模型失败、提示 `non-public 198.18.x.x` 时，是代理的 TUN / Fake-IP 模式导致的。关掉 TUN 模式或改用普通系统代理后重试。
+
+---
+
+## 三、使用方法
+
+1. 把要处理的 **PDF、DWG、DXF** 放进 `01_待蒸馏文件` 文件夹。可以整个项目目录一起放，子文件夹会自动递归扫描，原文件不会被改动。
+2. 双击 **`一键蒸馏.bat`**。
+3. 核对文件数量，输入一个**批次名**（例如 `图集`），按回车开始。运行期间保持窗口打开，电脑不要睡眠。
+4. 全部成功入库且巡检没有新增问题后，窗口会显示 **10 秒关机倒计时**。倒计时内按任意键或动鼠标可取消关机。
+
+只想处理几个文件并保持开机，可以把文件或文件夹**拖到 `一键蒸馏.bat` 上**。
+
+### 命令行用法
+
+```powershell
+# 批量蒸馏并同步到 Obsidian
+python -X utf8 scripts\distill.py
+
+# 试跑一张图，只保存到本项目，不入库
+python -X utf8 scripts\distill.py "01_待蒸馏文件\某图.dwg" --no-sync
+
+# 仅解析 CAD 并生成预览，不调用模型。单位可选 auto、mm、m
+python -X utf8 scripts\distill_cad.py --parse-only --unit auto
+
+# 试跑单个 PDF 的前 5 页
+python -X utf8 scripts\distill_pdf.py "01_待蒸馏文件\某方案.pdf" --max-pages 5 --no-sync
+```
+
+---
+
+## 四、结果在哪里看
+
+- **中间产物**：`02_解析中间产物\蒸馏批次\<批次名>\`。每个文件一个目录，CAD 目录以 `CAD_` 开头。
+  - `蒸馏摘要.md`：可直接阅读的总结
+  - `layers.csv`：图层
+  - `texts.csv`、`dimensions.csv`：文字和标注
+  - `closed_polylines.csv`、`polyline_vertices.csv`：闭合轮廓和顶点坐标
+  - `report.json`：原始解析数据
+- **Obsidian**：打开 `wiki/蒸馏批次/<批次名>.md`，或从 `wiki/index.md` 的「蒸馏批次」进入。CAD 索引在 `wiki/design/CAD图纸蒸馏库/00_CAD图纸蒸馏索引.md`。
+- 批次结束后会自动运行知识库巡检脚本 `tools\wiki_check.py`。
+
+---
+
+## 五、注意事项
+
+- 闭合轮廓面积按模型空间投影计算。用于报规或 BIM 前，请核对图纸单位、重叠和实际边界。
+- 外部参照和天正代理对象的内容可能缺失，建议先在天正里导出为 T3 格式再蒸馏。
+- 中断后再次运行同一批次名，可复用已完成的页面和 CAD 分段。
+- 版权图集、个人项目图纸只在本机处理，不要提交到仓库，`.gitignore` 已默认排除这些目录。
 
 ---
 
 ## 目录说明
 
-- `01_待蒸馏文件\` 支持混放 `.pdf`、`.dwg`、`.dxf`，大小写均可。`.ctb` 等配套文件可随原图放置。
-- `02_解析中间产物\蒸馏批次\图集\` 是输入 `图集` 后的示例结果目录，按文件保存 `distill_result.json`、预览和缓存。CAD 目录以 `CAD_` 开头。再次输入同一个批次名可复用该批次缓存。
-- `03_已归档PDF\` 供手动归档 PDF 使用。
-- `scripts\config.json` 管理收件目录、输出路径、模型、CAD 单位和本机知识库路径。
-
----
-
-## 查看结果
-
-在 Obsidian 中打开 `wiki/蒸馏批次/图集.md`，或从 `wiki/index.md` 的「蒸馏批次」进入。每成功入库一份资料，批次页都会加入对应的来源卡。重跑同一批时，已有的链接会保留。
-
-CAD 目录里的 `蒸馏摘要.md` 可直接阅读。`report.json` 保存原始解析数据，`texts.csv` 和 `dimensions.csv` 中的 `space`、`handle` 可定位模型或布局中的文字、图框属性和尺寸标注。`layers.csv`、`closed_polylines.csv`、`polyline_vertices.csv` 分别记录图层、模型空间闭合多段线和轮廓坐标。
-
-每个 CAD 文件默认渲染一张模型空间总览，模型空间为空时选用图元最多的布局。各布局的原生文字和标注都参与提炼。预览失败时工具改用原生数据。外部参照和天正代理对象的内容可能缺失。闭合轮廓取模型空间的投影面积，复核单位、重叠和实际边界后再使用。
-
-默认同步到本机 Obsidian 知识库 `F:\刘宝的知识库`，批次结束后运行 `tools\wiki_check.py`。CAD 索引在 `wiki\design\CAD图纸蒸馏库\00_CAD图纸蒸馏索引.md`。PDF 沿用规划与建筑方案、室内设计方案的来源卡和案例索引。跨项目做法可结合原图复核后再纳入设计规范库。
-
-## 本机环境
-
-本机已配置 Python、ODA、Ollama 和模型。日常双击 `一键蒸馏.bat` 会自动检查并启动本机服务。启动时显示模型占用的显存，运行中也可在 PowerShell 输入 `ollama ps` 查看 `PROCESSOR`。显卡未启用时工具给出提示并停止推理。中断后再次启动可复用已完成的 CAD 分段和 PDF 页面。
-
-重装时，Python 依赖为 `ezdxf`、`matplotlib`、`PyMuPDF`、`Pillow`、`requests`、`filelock`。DWG 转换器安装包在 `tools\ODAFileConverter_x64.msi`。`00_安装Ollama并拉取模型.bat` 用于检查安装，缺少 Ollama 或模型时需要联网下载。蒸馏时只连接本机 `127.0.0.1:11434`。
-
----
-
-## 常用命令行速查
-
-```powershell
-# 在项目根目录运行，批量蒸馏并同步至 Obsidian
-python -X utf8 scripts\distill.py
-
-# 试跑一张图，使用显卡，结果仅保存到本项目
-python -X utf8 scripts\distill.py "01_待蒸馏文件\某图.dwg" --no-sync
-
-# 仅解析 CAD 和生成预览，跳过模型与入库。单位可选 auto、mm 或 m
-python -X utf8 scripts\distill_cad.py --parse-only --unit auto
-
-# 试跑单个 PDF 的前 5 页
-python -X utf8 scripts\distill_pdf.py "01_待蒸馏文件\某方案.pdf" --max-pages 5 --no-sync
-
-# 修改 PDF 的 distill_result.json 后重新同步回 Obsidian 并巡检
-python -X utf8 "F:\AI Projects\资料蒸馏\scripts\sync_to_obsidian.py" "F:\AI Projects\资料蒸馏\02_解析中间产物\某方案"
+```
+01_待蒸馏文件\    放入待处理的 PDF / DWG / DXF
+02_解析中间产物\  解析结果与缓存
+scripts\          核心脚本与配置（config.json 为本机配置）
+一键蒸馏.bat      主启动器
+00_安装Ollama并拉取模型.bat  检查并安装模型
 ```
