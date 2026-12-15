@@ -80,7 +80,7 @@ def shutdown_after_idle() -> None:
         return
     initial = last_input_tick()
     print('\n蒸馏完成。按任意键或移动鼠标可取消本次关机。')
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     shown = 0
     while True:
         if last_input_tick() != initial:
