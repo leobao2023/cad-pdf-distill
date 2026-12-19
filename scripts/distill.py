@@ -48,7 +48,6 @@ def project_name(path: Path, inbox: Path) -> str:
 def prompt_batch(files: list[Path]) -> str:
     counts = Counter(p.suffix[1:].upper() for p in files)
     print('支持 PDF、DWG、DXF。本次将处理 ' + '、'.join(f'{kind} {n} 份' for kind, n in sorted(counts.items())))
-    print('全部成功后倒计时 10 秒关机，倒计时内按键或移动鼠标可取消关机。')
     while True:
         name = ' '.join(input('请输入本次蒸馏的名称（例如 图集），按回车开始：').split())
         if not name:
@@ -60,6 +59,16 @@ def prompt_batch(files: list[Path]) -> str:
             print('请使用有效的文件夹名称，避开路径分隔符及 # ^ [ ] 等特殊符号。')
         else:
             return name
+
+
+def prompt_shutdown() -> bool:
+    while True:
+        choice = input('请选择蒸馏完成后的操作：\n  1、蒸馏完成自动关机（倒计时 30 秒）\n  2、不执行关机\n请输入 1 或 2（默认 1）：').strip()
+        if choice in ('', '1'):
+            return True
+        if choice == '2':
+            return False
+        print('输入无效，请输入 1 或 2。')
 
 
 class LastInputInfo(ctypes.Structure):
@@ -184,8 +193,10 @@ def main(extensions: set[str] = SUPPORTED) -> int:
         out.mkdir(parents=True, exist_ok=True)
         # 各批次共用输出根目录的锁，保护知识库索引，直到倒计时结束。
         with FileLock(out / '.distill.lock', timeout=0):
+            auto_shutdown = False
             if args.interactive:
                 batch = prompt_batch(files)
+                auto_shutdown = prompt_shutdown()
                 cfg['batch_name'] = batch
                 batch_dir = out / '蒸馏批次' / batch
                 batch_dir.mkdir(parents=True, exist_ok=True)
@@ -201,8 +212,10 @@ def main(extensions: set[str] = SUPPORTED) -> int:
             if args.interactive:
                 if status:
                     print('[本批未全部通过] 已取消自动关机，请查看失败记录。')
-                else:
+                elif auto_shutdown:
                     shutdown_after_idle()
+                else:
+                    print('蒸馏完成（已选择不执行关机）。')
             return status
     except (KeyboardInterrupt, EOFError):
         print('\n已取消操作和自动关机。')
