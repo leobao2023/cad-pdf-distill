@@ -7,8 +7,9 @@
 !02_解析中间产物/.gitkeep
 03_已归档PDF/
 03_已归档CAD/
-# 第三方安装包与日志
+# 第三方安装包、构建产物与日志
 tools/
+*.exe
 # 本机配置（含个人知识库路径）
 scripts/config.json
 __pycache__/
